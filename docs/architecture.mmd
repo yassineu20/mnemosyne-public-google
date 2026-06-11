@@ -1,0 +1,76 @@
+%% Mnemosyne — Google for Startups AI Agents Challenge (Track 1)
+%%
+%% Mnemosyne is the silent pre-review memory agent. For each incoming
+%% (ticker, source) pair she calls six MCP tools (four internal Postgres
+%% queries, two external yfinance queries) and synthesizes a tight
+%% memory brief that is prepended to the speaking agents' prompts.
+%%
+%% The speaking agents (Apollo, Cassandra) run in parallel, blinded to
+%% each other, removing anchoring bias. Zeus synthesizes their verdicts.
+
+flowchart LR
+    classDef gemini fill:#4285F4,color:#fff,stroke:#1a73e8,stroke-width:2px
+    classDef mcp fill:#34A853,color:#fff,stroke:#0d8043,stroke-width:2px
+    classDef reviewer fill:#FBBC04,color:#000,stroke:#f9a825,stroke-width:1px
+    classDef store fill:#EA4335,color:#fff,stroke:#c5221f,stroke-width:1px
+    classDef pipe fill:#fff,color:#000,stroke:#5f6368,stroke-width:1px
+    classDef out fill:#9AA0A6,color:#fff,stroke:#5f6368,stroke-width:1px
+
+    subgraph SOURCES["Curated Signal Sources"]
+        TW[Source Feed<br/>active accounts]
+    end
+
+    subgraph PIPE["Signal Pipeline"]
+        ING[Ingest]
+        EXT[Extract<br/>thesis + ticker + direction]
+        ENR[Enrich<br/>price + fundamentals + news]
+        DEC{Decide<br/>mechanical rule}
+        POR[Portfolio<br/>4 sleeves]
+    end
+
+    subgraph GEMINI["Gemini Memory Layer"]
+        MN[Mnemosyne<br/>ADK LlmAgent<br/>Gemini 3.1 Flash Lite]
+        MCP[MCP Server<br/>6 tools, stdio transport]
+    end
+
+    subgraph REVIEW["Adversarial Review Desk"]
+        AP[Apollo bull]
+        CA[Cassandra bear]
+        ZE[Zeus synthesis]
+    end
+
+    subgraph STORE["Storage"]
+        DB[(Postgres)]
+        YF[(yfinance)]
+    end
+
+    subgraph OUT["Output Channels"]
+        AT[Signal feed]
+        HA[Operator alerts]
+    end
+
+    TW --> ING --> EXT --> ENR
+
+    ENR --> MN
+    MN -.MCPToolset.-> MCP
+    MCP -.4 internal tools.-> DB
+    MCP -.2 external tools.-> YF
+
+    MN ==memory brief==> AP
+    MN ==memory brief==> CA
+
+    AP --verdict--> DEC
+    CA --verdict--> DEC
+    DEC --pass only--> ZE
+    ZE --> POR
+    DEC --> POR
+
+    POR --> AT
+    POR --> HA
+
+    class MN gemini
+    class MCP mcp
+    class AP,CA,ZE reviewer
+    class DB,YF store
+    class TW,ING,EXT,ENR,DEC,POR pipe
+    class AT,HA out

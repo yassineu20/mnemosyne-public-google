@@ -1,0 +1,13 @@
+# Google Agent Development Kit + Gemini
+google-adk>=2.2.0
+google-genai>=1.0.0
+
+# Model Context Protocol (Anthropic SDK)
+mcp>=1.0.0
+
+# Tools surface
+asyncpg>=0.29.0
+yfinance>=0.2.40
+
+# Logging
+structlog>=24.0.0
